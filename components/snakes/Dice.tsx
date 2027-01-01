@@ -40,8 +40,9 @@ export function Dice({ value, rolling, rollId = 0, size = 'md', className }: Dic
     return () => window.clearInterval(timer)
   }, [rolling])
 
-  const face = rolling ? tumbleFace : value
-  const visiblePips = face ? PIPS[face] ?? [] : []
+  // Before the first roll the die rests on a faded five.
+  const face = rolling ? tumbleFace : value ?? 5
+  const visiblePips = PIPS[face] ?? []
 
   return (
     <div className={cn('relative shrink-0', SIZE_CLASS[size], className)} aria-hidden="true">

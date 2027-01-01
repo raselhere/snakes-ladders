@@ -110,27 +110,28 @@ export function tokenPlacement(
   const layouts: Record<number, Array<[number, number]>> = {
     1: [[0, 0]],
     2: [
-      [-1.7, 0],
-      [1.7, 0],
+      [-1.85, 0],
+      [1.85, 0],
     ],
     3: [
       [-1.8, -1.4],
       [1.8, -1.4],
-      [0, 1.8],
+      [0, 1.75],
     ],
     4: [
-      [-1.8, -1.8],
-      [1.8, -1.8],
-      [-1.8, 1.8],
-      [1.8, 1.8],
+      [-1.75, -1.75],
+      [1.75, -1.75],
+      [-1.75, 1.75],
+      [1.75, 1.75],
     ],
   }
+  const scales: Record<number, number> = { 1: 1, 2: 0.58, 3: 0.52, 4: 0.48 }
   const count = Math.min(4, Math.max(1, shared))
   const layout = layouts[count]
   const [dx, dy] = layout[Math.min(layout.length - 1, Math.max(0, slot))]
   return {
     x: base.x + dx,
     y: base.y + dy,
-    scale: count === 1 ? 1 : count === 2 ? 0.78 : 0.7,
+    scale: scales[count],
   }
 }

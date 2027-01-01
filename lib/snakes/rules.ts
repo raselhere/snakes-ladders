@@ -268,6 +268,7 @@ export function resolveRoll(state: GameState, roll: number): RollOutcome {
   const raw = start + roll
   let pos = start
   let won = false
+  let plainMove = false
   let tone: BannerTone = 'neutral'
   let text = ''
 
@@ -297,6 +298,7 @@ export function resolveRoll(state: GameState, roll: number): RollOutcome {
       tone = 'bad'
       pos = snake
     } else {
+      plainMove = true
       text = `${seat.name} rolled ${roll} and moved to ${pos}.`
     }
 
@@ -308,6 +310,7 @@ export function resolveRoll(state: GameState, roll: number): RollOutcome {
         const bumped = Math.max(0, pos - 3)
         add('bump', victim.id, pos, bumped)
         positions[victim.id] = bumped
+        plainMove = false
         tone = 'bump'
         text = `${seat.name} landed on ${victim.name} and bumped them back to ${bumped}.`
       }
@@ -322,7 +325,11 @@ export function resolveRoll(state: GameState, roll: number): RollOutcome {
   }
 
   const bonus = !won && roll === 6
-  if (bonus) text = `${text} Rolled a 6 — roll again!`
+  if (bonus) {
+    text = plainMove
+      ? `${seat.name} rolled a 6 and moved to ${pos} — roll again!`
+      : `${text} Bonus roll!`
+  }
 
   const nextTurn = won || bonus ? state.turn : (state.turn + 1) % state.seats.length
   const next: GameState = {

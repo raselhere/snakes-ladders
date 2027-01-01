@@ -181,7 +181,6 @@ export function Lobby({ name, onName, onStartLocal, play }: LobbyProps) {
               value={code}
               onChange={(event) => setCode(parseRoomInput(event.target.value))}
               placeholder="ABC123"
-              maxLength={6}
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
@@ -196,6 +195,14 @@ export function Lobby({ name, onName, onStartLocal, play }: LobbyProps) {
               Join
             </Button>
           </form>
+
+          <div className="mt-auto pt-6">
+            <ul className="flex flex-col gap-2 border-t border-border/70 pt-4 text-xs text-muted-foreground">
+              <li>Create a room and share the six-character code or the invite link.</li>
+              <li>Friends join straight from their browser — up to four seats.</li>
+              <li>If someone drops out mid-game, a bot keeps their seat moving until they return.</li>
+            </ul>
+          </div>
         </section>
 
         <section className="panel flex flex-col rounded-3xl p-5 sm:p-6" aria-labelledby="local-heading">

@@ -23,6 +23,7 @@ interface SnakeShape {
   key: string
   colorIndex: number
   d: string
+  belly: string
   gradient: { x1: number; y1: number; x2: number; y2: number }
   head: Point
   eyes: Array<{ x: number; y: number; px: number; py: number }>
@@ -95,8 +96,8 @@ function buildSnake(fromCell: number, toCell: number, colorIndex: number): Snake
   const px = -uy
   const py = ux
 
-  const waves = Math.max(1.25, Math.min(3.4, len / 190))
-  const amp = Math.min(46, Math.max(22, len * 0.105))
+  const waves = Math.max(1.1, Math.min(3, len / 240))
+  const amp = Math.min(36, Math.max(18, len * 0.09))
   const samples = Math.max(20, Math.round(waves * 14))
   const points: Point[] = []
 
@@ -130,16 +131,20 @@ function buildSnake(fromCell: number, toCell: number, colorIndex: number): Snake
   const forkB = { x: mid.x + look.x * 11 - perp.x * 8, y: mid.y + look.y * 11 - perp.y * 8 }
   const tongue = `M ${base.x.toFixed(1)} ${base.y.toFixed(1)} L ${mid.x.toFixed(1)} ${mid.y.toFixed(1)} M ${mid.x.toFixed(1)} ${mid.y.toFixed(1)} L ${forkA.x.toFixed(1)} ${forkA.y.toFixed(1)} M ${mid.x.toFixed(1)} ${mid.y.toFixed(1)} L ${forkB.x.toFixed(1)} ${forkB.y.toFixed(1)}`
 
-  const spotStep = Math.max(3, Math.round(samples / 7))
+  // The belly stripe and spots start past the head so nothing paints over the face.
+  const neck = Math.max(2, Math.round(samples * (Math.min(34, len * 0.2) / len)))
+  const body = smoothPath(points.slice(neck))
+  const spotStep = Math.max(3, Math.round(samples / 6))
   const spots: Array<{ x: number; y: number; r: number }> = []
-  for (let i = spotStep; i < samples - 2; i += spotStep) {
-    spots.push({ x: points[i].x, y: points[i].y, r: 4.4 })
+  for (let i = neck + spotStep; i < samples - 2; i += spotStep) {
+    spots.push({ x: points[i].x, y: points[i].y, r: 3.6 })
   }
 
   return {
     key: `${fromCell}-${toCell}`,
     colorIndex,
     d: smoothPath(points),
+    belly: body,
     gradient: { x1: a.x, y1: a.y, x2: b.x, y2: b.y },
     head: a,
     eyes,
@@ -169,23 +174,40 @@ export function SVGOverlay({ mode }: { mode: RuleMode }) {
     [map],
   )
 
+  // Gradients live in <defs>, so their stops need the palette variables on the <svg> itself.
+  const palette = {
+    '--sn1': 'var(--snake-1)',
+    '--sn1-shade': 'color-mix(in oklab, var(--snake-1) 66%, var(--snake-1-dark))',
+    '--sn2': 'var(--snake-2)',
+    '--sn2-shade': 'color-mix(in oklab, var(--snake-2) 66%, var(--snake-2-dark))',
+  } as CSSProperties
+
   return (
-    <svg className="board-svg" viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
+    <svg
+      className="board-svg"
+      viewBox="0 0 1000 1000"
+      aria-hidden="true"
+      focusable="false"
+      style={palette}
+    >
       <defs>
-        {snakes.map((snake) => (
-          <linearGradient
-            key={snake.key}
-            id={`${uid}-snake-${snake.key}`}
-            gradientUnits="userSpaceOnUse"
-            x1={snake.gradient.x1}
-            y1={snake.gradient.y1}
-            x2={snake.gradient.x2}
-            y2={snake.gradient.y2}
-          >
-            <stop offset="0%" stopColor="var(--snake-c)" />
-            <stop offset="100%" stopColor="var(--snake-dark)" />
-          </linearGradient>
-        ))}
+        {snakes.map((snake) => {
+          const slot = snake.colorIndex + 1
+          return (
+            <linearGradient
+              key={snake.key}
+              id={`${uid}-snake-${snake.key}`}
+              gradientUnits="userSpaceOnUse"
+              x1={snake.gradient.x1}
+              y1={snake.gradient.y1}
+              x2={snake.gradient.x2}
+              y2={snake.gradient.y2}
+            >
+              <stop offset="0%" stopColor={`var(--sn${slot})`} />
+              <stop offset="100%" stopColor={`var(--sn${slot}-shade)`} />
+            </linearGradient>
+          )
+        })}
       </defs>
 
       {ladders.map((ladder) => (
@@ -227,18 +249,19 @@ export function SVGOverlay({ mode }: { mode: RuleMode }) {
           '--snake-c': `var(--snake-${n})`,
           '--snake-dark': `var(--snake-${n}-dark)`,
           '--snake-light': `var(--snake-${n}-light)`,
+          '--snake-shade': `color-mix(in oklab, var(--snake-${n}) 66%, var(--snake-${n}-dark))`,
         } as CSSProperties
         return (
           <g key={snake.key} style={vars}>
-            <path className="snake-glow" d={snake.d} strokeWidth={30} />
-            <path className="snake-outline" d={snake.d} strokeWidth={31} />
+            <path className="snake-glow" d={snake.d} strokeWidth={23} />
+            <path className="snake-outline" d={snake.d} strokeWidth={22.5} />
             <path
               className="snake-body"
               d={snake.d}
-              strokeWidth={24}
+              strokeWidth={19}
               style={{ stroke: `url(#${uid}-snake-${snake.key})` }}
             />
-            <path className="snake-belly" d={snake.d} strokeWidth={5} />
+            <path className="snake-belly" d={snake.belly} strokeWidth={3.4} />
             {snake.spots.map((spot, index) => (
               <circle key={`s-${index}`} className="snake-spot" cx={spot.x} cy={spot.y} r={spot.r} />
             ))}
@@ -246,14 +269,14 @@ export function SVGOverlay({ mode }: { mode: RuleMode }) {
               className="snake-head"
               cx={snake.head.x}
               cy={snake.head.y}
-              r={21}
-              strokeWidth={3.5}
+              r={19}
+              strokeWidth={3}
             />
-            <path className="snake-tongue" d={snake.tongue} strokeWidth={3.2} />
+            <path className="snake-tongue" d={snake.tongue} strokeWidth={3} />
             {snake.eyes.map((eye, index) => (
               <g key={`e-${index}`}>
-                <circle className="snake-eye" cx={eye.x} cy={eye.y} r={6.6} />
-                <circle className="snake-pupil" cx={eye.px} cy={eye.py} r={3.1} />
+                <circle className="snake-eye" cx={eye.x} cy={eye.y} r={6.2} />
+                <circle className="snake-pupil" cx={eye.px} cy={eye.py} r={2.9} />
               </g>
             ))}
           </g>

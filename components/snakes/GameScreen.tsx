@@ -133,7 +133,7 @@ export function GameScreen({
   const turnPosition = turnSeat ? Math.max(0, positions[turnSeat.id] ?? state.positions[turnSeat.id] ?? 0) : 0
 
   const shownBanner: { text: string; tone: BannerTone } = banner ?? {
-    text: turnSeat ? `${turnSeat.name} starts — roll the dice.` : 'Roll the dice to begin.',
+    text: 'Roll the dice to start the game.',
     tone: 'neutral',
   }
 
@@ -153,7 +153,9 @@ export function GameScreen({
       ? 'Rolling…'
       : canRoll
         ? 'Roll the dice'
-        : `${turnSeat?.name ?? 'Player'} is rolling…`
+        : turnSeat && (turnSeat.isBot || away)
+          ? `Rolling for ${turnSeat.name}…`
+          : `Waiting for ${turnSeat?.name ?? 'the next player'}…`
 
   // Space / Enter rolls when focus is not on another control, IME-safe.
   useEffect(() => {
@@ -178,9 +180,9 @@ export function GameScreen({
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start xl:gap-7">
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_19.5rem] md:items-start lg:grid-cols-[minmax(0,1fr)_21rem] xl:gap-7">
         <section
-          className="mx-auto flex w-full max-w-[34rem] flex-col gap-3 lg:max-w-[min(100%,calc(100svh-10.5rem))]"
+          className="mx-auto flex w-full max-w-[34rem] flex-col gap-3 md:mx-0 md:max-w-[min(100%,calc(100svh-10.5rem))] md:justify-self-center"
           aria-label="Game board"
         >
           <div className="flex min-h-11 items-center justify-center">
@@ -245,7 +247,7 @@ export function GameScreen({
           </ul>
         </section>
 
-        <div className="mx-auto flex w-full max-w-[34rem] flex-col gap-4 lg:mx-0 lg:max-w-none">
+        <div className="mx-auto flex w-full max-w-[34rem] flex-col gap-4 md:mx-0 md:max-w-none">
           <section className="panel rounded-3xl p-4 sm:p-5" aria-label="Turn and dice">
             <div className="flex items-center gap-3.5">
               <Dice value={dice} rolling={rolling} rollId={rollId} size="lg" />
